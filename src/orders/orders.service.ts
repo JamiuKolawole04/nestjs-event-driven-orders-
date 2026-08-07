@@ -1,14 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { CreateOrderDto } from './dto/create-order.dto';
 import { Order } from './entities/order.entity';
+import { ORDER_EVENTS } from './events/order-events.constants';
+import { OrderCreatedEvent } from './events/order-created.event';
 
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
 
   private readonly orders: Order[] = [];
+
+  constructor(private readonly eventEmitter: EventEmitter2) {}
 
   create(dto: CreateOrderDto): Order {
     const total = dto.items.reduce(
@@ -28,6 +33,11 @@ export class OrdersService {
     this.orders.push(order);
 
     this.logger.log(`Order ${order.id} created for user ${order.userId}`);
+
+    this.eventEmitter.emit(
+      ORDER_EVENTS.CREATED,
+      new OrderCreatedEvent(order.id, order.userId, order.items, order.total),
+    );
 
     return order;
   }
