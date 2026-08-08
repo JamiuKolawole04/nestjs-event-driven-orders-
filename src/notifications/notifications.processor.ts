@@ -6,7 +6,7 @@ import { OrderCreatedEvent } from '../orders/events/order-created.event';
 import { ORDER_EVENTS } from '../orders/events/order-events.constants';
 import { QUEUE_NAMES } from '../queues/queues.constants';
 
-@Processor(QUEUE_NAMES.ORDER_EVENTS)
+@Processor(QUEUE_NAMES.NOTIFICATIONS)
 export class NotificationsProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationsProcessor.name);
 

@@ -10,16 +10,29 @@ import { OrderCreatedEvent } from './events/order-created.event';
 import { InjectQueue } from '@nestjs/bullmq';
 import { QUEUE_NAMES } from 'src/queues/queues.constants';
 
+const JOB_OPTIONS = {
+  attempts: 3,
+  backoff: {
+    type: 'exponential',
+    delay: 2000,
+  },
+  removeOnComplete: 1000,
+  removeOnFail: false,
+};
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
 
   private readonly orders: Order[] = [];
 
-  // constructor(private readonly eventEmitter: EventEmitter2) {}
   constructor(
-    @InjectQueue(QUEUE_NAMES.ORDER_EVENTS)
-    private readonly orderEventsQueue: Queue,
+    @InjectQueue(QUEUE_NAMES.INVENTORY)
+    private readonly inventoryQueue: Queue,
+    @InjectQueue(QUEUE_NAMES.NOTIFICATIONS)
+    private readonly notificationsQueue: Queue,
+    @InjectQueue(QUEUE_NAMES.PAYMENTS)
+    private readonly paymentsQueue: Queue,
   ) {}
 
   async create(dto: CreateOrderDto) {
@@ -45,19 +58,19 @@ export class OrdersService {
     //   ORDER_EVENTS.CREATED,
     //   new OrderCreatedEvent(order.id, order.userId, order.items, order.total),
     // );
-    await this.orderEventsQueue.add(
-      ORDER_EVENTS.CREATED,
-      new OrderCreatedEvent(order.id, order.userId, order.items, order.total),
-      {
-        attempts: 3,
-        backoff: {
-          type: 'exponential',
-          delay: 2000,
-        },
-        removeOnComplete: 1000,
-        removeOnFail: false,
-      },
+
+    const event = new OrderCreatedEvent(
+      order.id,
+      order.userId,
+      order.items,
+      order.total,
     );
+
+    await Promise.all([
+      this.inventoryQueue.add(ORDER_EVENTS.CREATED, event, JOB_OPTIONS),
+      this.notificationsQueue.add(ORDER_EVENTS.CREATED, event, JOB_OPTIONS),
+      this.paymentsQueue.add(ORDER_EVENTS.CREATED, event, JOB_OPTIONS),
+    ]);
 
     return order;
   }

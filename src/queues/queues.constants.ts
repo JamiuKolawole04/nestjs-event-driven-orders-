@@ -1,3 +1,5 @@
 export const QUEUE_NAMES = {
-  ORDER_EVENTS: 'order-events',
+  INVENTORY: 'inventory-events',
+  NOTIFICATIONS: 'notifications-events',
+  PAYMENTS: 'payments-events',
 } as const;

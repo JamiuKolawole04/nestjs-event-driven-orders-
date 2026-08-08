@@ -6,7 +6,10 @@ import { OrderCreatedEvent } from '../orders/events/order-created.event';
 import { ORDER_EVENTS } from '../orders/events/order-events.constants';
 import { QUEUE_NAMES } from '../queues/queues.constants';
 
-@Processor(QUEUE_NAMES.ORDER_EVENTS)
+@Processor(QUEUE_NAMES.INVENTORY, {
+  stalledInterval: 5000,
+  maxStalledCount: 2,
+})
 export class InventoryProcessor extends WorkerHost {
   private readonly logger = new Logger(InventoryProcessor.name);
 
@@ -20,6 +23,8 @@ export class InventoryProcessor extends WorkerHost {
     this.logger.log(
       `Reserving stock for order ${event.orderId} (${event.items.length} item(s)) [attempt ${job.attemptsMade + 1}]`,
     );
+
+    await new Promise((resolve) => setTimeout(resolve, 15000));
 
     for (const item of event.items) {
       this.logger.log(
