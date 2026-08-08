@@ -11,6 +11,8 @@ import { OrdersModule } from './orders/orders.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { NotificationsModule } from './notifications/inventory.module';
 import { AuditModule } from './audit/audit.module';
+import { PaymentsModule } from './payments/payment.module';
+import { RedisModule } from './common/redis/redis.module';
 
 @Module({
   imports: [
@@ -35,16 +37,17 @@ import { AuditModule } from './audit/audit.module';
         },
       }),
     }),
-
     BullBoardModule.forRoot({
       route: '/queues',
       adapter: ExpressAdapter,
     }),
+    RedisModule,
 
     OrdersModule,
     InventoryModule,
     NotificationsModule,
     AuditModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
